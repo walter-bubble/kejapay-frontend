@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #FAF8F5;
+  --color-sand: #EFE9E0;
+  --color-ink: #231F1E;
+  --color-taupe: #9E8E7E;
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+}
+
+body { @apply bg-cream text-ink font-sans antialiased; }
+:focus-visible { outline: 2px solid var(--color-taupe); outline-offset: 3px; }
