@@ -3,8 +3,19 @@ import { api } from '../../lib/api.js'
 import { kes, date } from '../../lib/format.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import Pill from '../../components/Pill.jsx'
+import Photo from '../../components/Photo.jsx' // <--- ADDED: Fallback image for assigned unit
 import PayDialog from './PayDialog.jsx'
 import ReceiptDialog from './ReceiptDialog.jsx'
+
+const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8080' // <--- ADDED
+
+const ROOM_TYPE_LABELS = { // <--- ADDED: Matches backend RoomType enum
+  SINGLE_ROOM: 'Single Room',
+  BEDSITTER: 'Bedsitter',
+  ONE_BEDROOM: '1 Bedroom',
+  TWO_BEDROOM: '2 Bedroom',
+  THREE_BEDROOM: '3 Bedroom',
+}
 
 const btn = 'rounded-full px-4 py-2 text-sm font-medium'
 
@@ -45,10 +56,31 @@ export default function TenantDashboard() {
         )}
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {units?.map((u) => (
-            <article key={u.id} className="rounded-[2rem] bg-sand p-6">
-              <p className="font-serif text-2xl">{u.propertyName} · {u.unitNumber}</p>
-              <p className="mt-1 text-ink/70">{kes(u.monthlyRent)} / month</p>
-              <p className="mt-4 text-sm text-ink/60">Landlord: {u.landlordName}{u.landlordPhone ? ` · ${u.landlordPhone}` : ''}</p>
+            // <--- CHANGED: Display room photo + house type badge alongside unit & landlord details
+            <article key={u.id} className="overflow-hidden rounded-[2rem] bg-sand">
+              <div className="relative h-44">
+                {u.photoUrl ? (
+                  <img
+                    src={u.photoUrl.startsWith('http') ? u.photoUrl : `${API_BASE}${u.photoUrl}`}
+                    alt={`${u.propertyName} · ${u.unitNumber}`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Photo name="room.jpg" alt={`${u.propertyName} · ${u.unitNumber}`} />
+                )}
+                {u.roomType && (
+                  <span className="absolute left-4 top-4 rounded-full bg-cream/95 px-3 py-1 text-xs font-medium text-ink shadow-xs">
+                    {ROOM_TYPE_LABELS[u.roomType] ?? u.roomType}
+                  </span>
+                )}
+              </div>
+              <div className="p-6">
+                <p className="font-serif text-2xl">{u.propertyName} · {u.unitNumber}</p>
+                <p className="mt-1 text-ink/70">{kes(u.monthlyRent)} / month</p>
+                <p className="mt-4 text-sm text-ink/60">
+                  Landlord: {u.landlordName}{u.landlordPhone ? ` · ${u.landlordPhone}` : ''}
+                </p>
+              </div>
             </article>
           ))}
         </div>
