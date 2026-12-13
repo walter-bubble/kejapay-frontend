@@ -1,111 +1,85 @@
-KejaPay Web
+# KejaPay Web — Frontend Portal
 
-The web frontend for KejaPay, a rental management platform for Kenya. Tenants view their unit, receive monthly rent invoices and pay by M-Pesa STK Push. Landlords manage units, assign tenants, generate invoices and track what is collected, outstanding and overdue.
+KejaPay Web is the React + Vite frontend for **KejaPay**, an automated rent collection and property management platform built for Kenyan apartments and student hostels. It connects prospective tenants, current residents, and landlords to the KejaPay Spring Boot API with real-time M-Pesa STK Push payments and instant digital rent receipts.
 
-It talks to the KejaPay Spring Boot API (with the security-starter and PaymentKit libraries).
+---
 
-Features
+## Tech Stack
 
-Public
+- **Framework:** React 19, Vite, React Router v7
+- **Styling:** Tailwind CSS (Warm-minimalist editorial aesthetic with `Playfair Display` & `Inter`)
+- **State & Networking:** Context API (`AuthContext`) + lightweight typed Fetch client (`src/lib/api.js`) with automatic JWT bearer injection and `401` token expiration handling
 
-Editorial landing page, How It Works and Landlords pages
-Vacant Rooms listing with search and sort by rent
+---
 
-Accounts
+## Key Features
 
-Register as Tenant or Landlord (phone numbers like 0712…, +254… or 254… are normalised)
-Log in with JWT, role-based redirects, automatic logout when the token expires
+### 1. Public Editorial Landing & Vacant Rooms Browser (`/`, `/rooms`)
+- Unauthenticated visitors can explore available **Single Rooms, Bedsitters, and 1–3 Bedroom Units** across Murang’a and Nairobi.
+- Live search by property, unit number, or location, filter by house type, and sort by monthly rent.
+- Displays landlord-uploaded room photos, deposit/utility terms, and landlord details (with phone numbers protected until sign-in).
 
-Landlord dashboard
+### 2. Role-Based Authentication (`/login`, `/register`)
+- Supports **Tenant** and **Landlord** registration with Kenyan MSISDN formatting (`2547XXXXXXXX` / `2541XXXXXXXX`), National ID validation, and Show/Hide password toggles.
+- Automatically resolves the logged-in user via `GET /api/auth/me` and routes to `/landlord` or `/tenant`.
 
-Summary of collected, outstanding and overdue rent
-Add, edit, delete and vacate units
-Assign a tenant by email or phone, with suggestions as you type
-Generate invoices for a month and filter them by status
+### 3. Landlord Dashboard (`/landlord`)
+- **Financial Summary Cards:** Live totals for Collected, Outstanding, and Overdue rent (`GET /api/invoices/summary`).
+- **Confirmed Payment & Booking Alerts:** Real-time notification feed triggered once a tenant completes M-Pesa payment, displaying the tenant's contact details and M-Pesa receipt code.
+- **Unit Management:** Create/edit units with house type, location, deposit/utility notes, and multipart room photo uploads (`POST /api/units/{unitId}/photo`), filter by **All / Vacant / Occupied**, assign tenants by email/phone, or vacate rooms.
+- **Bulk Monthly Billing:** Generate monthly rent invoices for all occupied units in one click.
 
-Tenant dashboard
+### 4. Tenant Portal (`/tenant`)
+- **Self-Service Room Booking:** Browse vacant rooms and click **Book & Pay Rent** (`POST /api/units/{unitId}/book`) to claim a unit and generate the initial rent invoice automatically.
+- **One-Tap M-Pesa STK Push:** Trigger a Daraja STK Push prompt to any Kenyan M-Pesa number with live 5-second status polling (`GET /api/payments/{referenceId}/status`).
+- **Digital Rent Receipts:** View and print official rent receipts (`GET /api/invoices/{invoiceId}/receipt`) displaying the Safaricom M-Pesa confirmation code.
 
-Assigned unit and landlord contact
-Rent due, with Pay with M-Pesa: sends the STK prompt, then polls the payment status every 5 seconds for up to about 2 minutes
-Payment history and digital receipts
-Tech stack
-React 19 and React Router 7
-Vite 7
-Tailwind CSS 4
-Vitest
-Getting started
+---
 
-Prerequisites: Node.js 20.19+ (or 22.12+) and the KejaPay backend running.
+## Project Structure
 
-bash
-npm install
-cp .env.example .env     # on Windows: copy .env.example .env
-npm run dev
-
-The app runs at http://localhost:5173.
-
-Environment variables
-Variable	Default	Description
-VITE_API_URL	http://localhost:8080	Base URL of the KejaPay API
-
-Vite reads this at build time, so set it before running npm run build for production.
-
-Scripts
-Command	What it does
-npm run dev	Start the dev server
-npm run build	Production build into dist/
-npm run preview	Serve the production build locally
-npm test	Run the unit tests
-Backend requirements
-CORS must allow the frontend origin (http://localhost:5173 in development, your real domain in production).
-Login is POST /api/auth/login with { emailAddress, password } and returns { accessToken, tokenType, expiresIn }. All other endpoints return { success, message, data }.
-Payments: the backend must be able to receive the M-Pesa callback on a public HTTPS URL (use ngrok or similar in development). The frontend only shows a payment as complete once the backend reports it.
-Public vacant rooms: GET /api/public/units is expected to return [{ id, propertyName, unitNumber, monthlyRent, landlordName }] without authentication. Until it exists, only logged-in tenants see rooms (through GET /api/units).
-Endpoints used
-Area	Endpoints
-Auth	POST /api/auth/login, POST /api/auth/register, GET /api/auth/me
-Units	GET /api/units, GET /api/units/my-unit, POST /api/units, PUT /api/units/{id}, DELETE /api/units/{id}, PUT /api/units/{id}/assign, PUT /api/units/{id}/vacate
-Tenants	GET /api/users/tenants?search=
-Invoices	GET /api/invoices, GET /api/invoices/summary, POST /api/invoices/generate, GET /api/invoices/{id}/receipt
-Payments	POST /api/payments/pay-invoice, GET /api/payments/{reference}/status
-Project structure
+```text
 src/
-├── components/     Navbar, Footer, Field, Modal, Pill, Photo, RequireAuth, HomeSections
-├── context/        AuthContext: token, current user, sign in and out
-├── lib/
-│   ├── api.js      fetch client, ApiError, token storage, login
-│   ├── format.js   currency, dates, phone normalisation
-│   └── lib.test.js unit tests
+├── components/        # Navbar, Footer, Field (with password toggle), Modal, Pill, Photo, RequireAuth
+├── context/           # AuthContext (JWT persistence & /api/auth/me hydration)
+├── lib/               # api.js (Fetch wrapper & ApiError), format.js (KES currency, dates, MSISDN)
 └── pages/
-    ├── Home, Rooms, HowItWorks, Landlords, Login, Register, NotFound
-    ├── landlord/   LandlordDashboard
-    └── tenant/     TenantDashboard, PayDialog, ReceiptDialog
-How auth works
+    ├── Home.jsx       # Editorial landing page
+    ├── Rooms.jsx      # Public vacant rooms catalog + self-service booking
+    ├── Login.jsx      # Sign-in page
+    ├── Register.jsx   # Role-aware account creation
+    ├── landlord/
+    │   └── LandlordDashboard.jsx
+    └── tenant/
+        ├── TenantDashboard.jsx
+        ├── PayDialog.jsx      # M-Pesa STK Push & 5s status polling modal
+        └── ReceiptDialog.jsx  # Digital rent receipt modal
+```
 
-The JWT is stored in localStorage. On load the app reads it, checks that it has not expired and fetches the profile from /api/auth/me. Any 401 response clears the token. There is no refresh token, so users log in again after the token expires (1 hour by default).
+---
 
-Images
+## Local Setup
 
-Add your own photos to public/images/:
+### Prerequisites
+- Node.js 20+ & npm
+- Running instance of the **KejaPay Spring Boot Backend** on `http://localhost:8080`
 
-File	Used for
-hero.jpg	Home page hero (portrait, about 4:5)
-room.jpg	Preview card and room cards (square works best)
+### Installation & Run
 
-A neutral placeholder is shown until they exist.
+```bash
+# 1. Install dependencies
+npm install
 
-Deployment
-Set VITE_API_URL to your production API and run npm run build.
-Serve the dist/ folder from any static host.
-Configure the host to fall back to index.html for unknown paths, otherwise refreshing a route such as /tenant will return a 404.
-Add the production domain to the backend's allowed CORS origins.
-Known limitations
-No forgot-password or profile pages (the backend has no reset flow yet)
-No refresh token
-Landlords cannot view individual receipts
-No end-to-end or component tests; the unit tests cover the API client and formatters
-Landlord payouts are not part of the app: rent is collected through the platform's M-Pesa shortcode
-Contributing
-Create a branch: git checkout -b feature/your-change
-Make your changes and run npm run build and npm test
-Open a pull request
+# 2. Configure environment variable
+cp .env.example .env
+# Ensure .env contains: VITE_API_URL=http://localhost:8080
+
+# 3. Start the Vite development server on http://localhost:5173
+npm run dev
+```
+
+---
+
+## License
+
+This project is licensed under the MIT License.
